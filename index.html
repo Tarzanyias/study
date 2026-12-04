@@ -697,7 +697,7 @@ function clickChoose(Q,qi,x,y,el,resetView){
   const fb=document.getElementById("cfb"); if(fb) fb.innerHTML=clickFB(Q,answers[qi]);
   document.querySelectorAll("#stage .mq .hintbtn,#stage .mq .hinttxt").forEach(e=>e.remove());
   updateTop();
-  if(j.ok){ const at=idx; setTimeout(()=>{ if(idx===at&&target===null&&navTimer===null) go(idx>=order.length-1?"end":1); },1100); }
+  if(j.ok){ const at=idx; setTimeout(()=>{ if(idx===at&&target===null&&navTimer===null) go(idx>=order.length-1?"end":1); },450); }
 }
 
 function picHTML(Q){
