@@ -192,6 +192,7 @@
 
   .qbody.clickmode .mapbox{cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none}
   .qbody.clickmode .mapbox svg{touch-action:none}
+  .zoomctl,.zoomctl button{pointer-events:auto}
   .zoomctl{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
   .zoomctl button{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:500 20px "Google Sans",sans-serif;line-height:1;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25);padding:0}
   .zoomctl button:active{transform:scale(.94)}
@@ -611,7 +612,7 @@ function clickMapHTML(Q,chosen){
   for(const n in GEO.paths) s+=`<path data-n="${n}" d="${GEO.paths[n]}" fill="#f3efe4" stroke="#8c97a3" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
   s+=`<g id="rv">@@LT@@g>`;
   return `<div class="mapbox mapfull geo"><svg viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Clickable map of Russia, China and the former Soviet republics">${s}@@LT@@svg>
-  <div class="mq">${mapFS?`<span class="cnt">${idx+1} / ${order.length}@@LT@@span>`:""}<p class="q">${Q.q}@@LT@@p><div class="mrow"><button type="button" class="hintbtn fsl" data-z="fs">${mapFS?"Exit full screen":"Full screen"}@@LT@@button>${chosen===null?`<button type="button" class="hintbtn" id="hb">Hint@@LT@@button>`:""}@@LT@@div>${chosen===null?`<div class="hinttxt" id="hint" hidden>${Q.hint}@@LT@@div>`:""}
+  <div class="mq">${mapFS?`<span class="cnt">${idx+1} / ${order.length}@@LT@@span>`:""}<p class="q">${Q.q}@@LT@@p><div class="mrow"><button type="button" class="hintbtn fsl" data-z="fs">${mapFS?"Exit full screen":"Full screen"}@@LT@@button>${chosen===null?`<button type="button" class="hintbtn" id="hb">Hint@@LT@@button>`:""}@@LT@@div>${chosen===null?`<div class="hinttxt" id="hint" hidden>${Q.hint}@@LT@@div>`:""}@@LT@@div>
   <div class="cfbov" id="cfb">${clickFB(Q,chosen)}@@LT@@div>
   <div class="zoomctl"><button type="button" data-z="in" aria-label="Zoom in">+@@LT@@button><button type="button" data-z="out" aria-label="Zoom out">&minus;@@LT@@button><button type="button" data-z="reset" aria-label="Reset view">&#8634;@@LT@@button><button type="button" class="fsbtn" data-z="fs" aria-label="Full screen" title="Full screen">${ic(mapFS?"fsx":"fs")}@@LT@@button>@@LT@@div>@@LT@@div>`;
 }
