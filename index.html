@@ -574,7 +574,7 @@ const ZORDER=["Baltic Sea","Caspian Sea","Sea of Okhotsk","Arctic Ocean"];
 const VIEW0=[180,40,920], VAR=1.2;
 function inPoly(P,x,y){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[p,q]=P[j];if((b>y)!==(q>y)&&x<(p-a)*(y-b)/(q-b)+a)c=!c}return c}
 function distSeg(x,y,a,b,c,d){const dx=c-a,dy=d-b,t=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy)));return Math.hypot(x-(a+t*dx),y-(b+t*dy))}
-function nearUral(x,y){const U=GEO.ural;for(let i=1;i<U.length;i++) if(distSeg(x,y,U[i-1][0],U[i-1][1],U[i][0],U[i][1])<26) return true;return false}
+function nearUral(x,y){const U=GEO.ural;for(let i=1;i<U.length;i++) if(distSeg(x,y,U[i-1][0],U[i-1][1],U[i][0],U[i][1])<60) return true;return false}
 function whereIs(x,y,el){
   const n=el&&el.getAttribute&&el.getAttribute("data-n");
   if(n) return n;
@@ -658,6 +658,7 @@ function clickChoose(Q,qi,x,y,el,resetView){
   const ha=document.querySelector("#stage .hintarea");
   if(ha){ ha.classList.add("gone"); ha.querySelector(".grow").classList.remove("open"); }
   updateTop();
+  if(j.ok){ const at=idx; setTimeout(()=>{ if(idx===at&&target===null&&navTimer===null) go(idx>=order.length-1?"end":1); },1100); }
 }
 
 function picHTML(Q){
