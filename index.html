@@ -780,6 +780,7 @@ function choose(btn){
   const ha=document.querySelector("#stage .hintarea");
   if(ha){ ha.classList.add("gone"); ha.querySelector(".grow").classList.remove("open"); }
   updateTop();
+  if(chosen===Q.a){ const at=idx; setTimeout(()=>{ if(idx===at&&target===null&&navTimer===null) go(idx>=order.length-1?"end":1); },450); }
 }
 
 /* ---------- mastery tiers ---------- */
