@@ -615,7 +615,7 @@ function clickMapHTML(Q,chosen){
   <div class="cfbov" id="cfb">${clickFB(Q,chosen)}@@LT@@div>
   <div class="zoomctl"><button type="button" data-z="in" aria-label="Zoom in">+@@LT@@button><button type="button" data-z="out" aria-label="Zoom out">&minus;@@LT@@button><button type="button" data-z="reset" aria-label="Reset view">&#8634;@@LT@@button><button type="button" class="fsbtn" data-z="fs" aria-label="Full screen" title="Full screen">${ic(mapFS?"fsx":"fs")}@@LT@@button>@@LT@@div>@@LT@@div>`;
 }
-function toggleFS(){
+function toggleFS(fromSystem){
   mapFS=!mapFS; document.body.classList.toggle("mapfs",mapFS);
   const qb=document.querySelector("#stage .qbody");
   if(qb) qb.classList.toggle("fs",mapFS);
@@ -625,9 +625,13 @@ function toggleFS(){
   const mq=document.querySelector(".mq");
   if(mq&&mapFS&&!cnt){const c=document.createElement("span");c.className="cnt";c.textContent=`${idx+1} / ${order.length}`;mq.insertBefore(c,mq.firstChild)}
   if(mq&&!mapFS&&cnt) cnt.remove();
-  try{ if(mapFS){ document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{}) } else if(document.fullscreenElement){ document.exitFullscreen() } }catch(_){}
+  try{ if(mapFS){ document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{}) } else if(document.fullscreenElement&&!fromSystem){ fsReal=false; document.exitFullscreen() } }catch(_){}
 }
-document.addEventListener("fullscreenchange",()=>{ if(!document.fullscreenElement&&mapFS&&document.querySelector(".qbody.clickfull")){ /* user pressed Esc: keep page-fill mode */ } });
+let fsReal=false;
+document.addEventListener("fullscreenchange",()=>{
+  if(document.fullscreenElement){ fsReal=true; return }
+  if(fsReal){ fsReal=false; if(mapFS) toggleFS(true) }   /* Esc / system exit: leave map full screen too */
+});
 function setupClick(Q,qi){
   const box=document.querySelector("#stage .mapbox"), svg=box.querySelector("svg");
   let v=VIEW0.slice(); v[3]=v[2]/VAR;
