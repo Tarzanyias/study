@@ -329,6 +329,8 @@
   .tier.up{animation:lvl 1.2s var(--ease) .6s both}
   @keyframes lvl{0%{transform:scale(.6);opacity:0}45%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
   .pips{display:inline-flex;gap:3px}
+  .chip.readyc,#count{white-space:nowrap}
+  .chip.readyc{background:color-mix(in srgb,#c58af9 22%,transparent);color:#c58af9;font-weight:500}
   .pips i{width:14px;height:5px;border-radius:3px;background:var(--border);display:block}
   .chip.lvl{color:#8ab4f8;background:rgba(138,180,248,.13)}
   .rsplit{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:-8px 0 22px}
@@ -505,7 +507,7 @@ function shell(){
   $card.innerHTML = `
     <div class="topline"><div class="left"><span id="count">@@LT@@span>
       <span class="chip good">${ic("check")}<b id="ng">0@@LT@@b><span class="w"> correct@@LT@@span>@@LT@@span>
-      <span class="chip bad">${ic("x")}<b id="nb">0@@LT@@b><span class="w"> incorrect@@LT@@span>@@LT@@span>@@LT@@div><span id="qtier">@@LT@@span>@@LT@@div>
+      <span class="chip bad">${ic("x")}<b id="nb">0@@LT@@b><span class="w"> incorrect@@LT@@span>@@LT@@span>${readyMode?`<span class="chip readyc">Ready<span class="w"> round · scrambled@@LT@@span>@@LT@@span>`:""}@@LT@@div><span id="qtier">@@LT@@span>@@LT@@div>
     <div id="stage" style="flex:1;min-height:0;display:flex;flex-direction:column">@@LT@@div>
     <div class="nav">
       <button class="btn ghost" id="prev">Previous@@LT@@button>
@@ -521,9 +523,14 @@ function shell(){
   shown={good:-1,bad:-1};
 }
 
+let readyMode=false;
+function seeded(a,str){let h=2166136261;for(const c of str){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}
+  a=a.slice();for(let i=a.length-1;i>0;i--){h=Math.imul(h^(h>>>15),2246822507)>>>0;h=(h^(h>>>13))>>>0;const j=h%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 function start(){
+  readyMode = QUIZ.every((_,i)=>lvl(i)>=4);
   order = QUIZ.map((_,i)=>i);
-  opts = QUIZ.map(q=>shuffle([q.a,...q.wrong]));
+  if(readyMode) order = shuffle(order);
+  opts = QUIZ.map(q=>readyMode?shuffle([q.a,...q.wrong]):seeded([q.a,...q.wrong],q.q));
   answers = Array(QUIZ.length).fill(null); clickPos={};
   idx = 0; clearTimeout(navTimer); navTimer=null; target=null; shell(); render("r");
 }
@@ -776,14 +783,14 @@ function choose(btn){
 }
 
 /* ---------- mastery tiers ---------- */
-const TIERS=["Not started","Decent","Good","Proficient","Mastered"];
-const TCOL=["var(--muted)","#f6ad55","#fdd663","#8ab4f8","#6dd58c"];
+const TIERS=["Not started","Decent","Good","Proficient","Mastered","Ready"];
+const TCOL=["var(--muted)","#f6ad55","#fdd663","#8ab4f8","#6dd58c","#c58af9"];
 const KEY="__KEY__";
 let mastery={};
 try{mastery=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){mastery={}}
 const lvl=i=>mastery[QUIZ[i].q]||0;
 function saveM(){try{localStorage.setItem(KEY,JSON.stringify(mastery))}catch(e){}}
-function pips(l){return `<span class="pips">${[1,2,3,4].map(k=>`<i class="${k<=l?'on':''}" style="${k<=l?`background:${TCOL[l]}`:''}">@@LT@@i>`).join("")}@@LT@@span>`}
+function pips(l){return `<span class="pips">${[1,2,3,4,5].map(k=>`<i class="${k<=l?'on':''}" style="${k<=l?`background:${TCOL[l]}`:''}">@@LT@@i>`).join("")}@@LT@@span>`}
 function tierBadge(l,up){return `<span class="tier${up?' up':''}" style="--tc:${TCOL[l]}"><span class="tl">${up?ic('up'):''}${TIERS[l]}@@LT@@span> ${pips(l)}@@LT@@span>`}
 
 // red = bad, yellow = okay, green = good
@@ -797,11 +804,11 @@ function results(){
   const s=score(), n=order.length, pct=Math.round(s/n*100), C=2*Math.PI*64;
   // level up every question answered correctly this round
   const before={}, ups=[];
-  order.forEach(i=>{const l=lvl(i); before[i]=l; if(answers[i]===QUIZ[i].a && l<4){mastery[QUIZ[i].q]=l+1; ups.push(i)}});
+  order.forEach(i=>{const l=lvl(i); before[i]=l; if(answers[i]===QUIZ[i].a && (l<4 || (l===4&&readyMode))){mastery[QUIZ[i].q]=l+1; ups.push(i)}});
   saveM();
-  const counts=[0,0,0,0,0]; QUIZ.forEach((_,i)=>counts[lvl(i)]++);
-  const total=QUIZ.length, mastered=counts[4];
-  const msg = pct===100?"Perfect round! Every question moved up a tier.":pct>=80?"Great job! Review the few you missed and go again.":pct>=60?"Good effort — check what you missed below and try again.":"Keep going — every correct answer levels a question up.";
+  const counts=[0,0,0,0,0,0]; QUIZ.forEach((_,i)=>counts[lvl(i)]++);
+  const total=QUIZ.length, mastered=counts[4]+counts[5], allM=QUIZ.every((_,i)=>lvl(i)>=4), allR=QUIZ.every((_,i)=>lvl(i)>=5);
+  const msg = allR?"Every question is Ready. You know this cold!":(allM&&!readyMode)?"Everything is Mastered. Next is the Ready round: same questions, scrambled order and answers.":readyMode?(pct===100?"Ready round aced! Every question is Ready.":"Ready round done. Questions you got right are now Ready."):pct===100?"Perfect round! Every question moved up a tier.":pct>=80?"Great job! Review the few you missed and go again.":pct>=60?"Good effort — check what you missed below and try again.":"Keep going — every correct answer levels a question up.";
   $card.innerHTML=`<div class="resultwrap fadein"><div class="result">
     <div class="ring"><div class="track">@@LT@@div><div class="arc" id="arc">@@LT@@div><div class="cap" id="cap" style="opacity:${pct>0?1:0}">@@LT@@div>
       <div class="num"><b><span id="cu">0@@LT@@span>/${n}@@LT@@b><span id="pc">0%@@LT@@span>@@LT@@div>@@LT@@div>
@@ -809,12 +816,12 @@ function results(){
     <div class="rsplit"><span class="chip good">${ic("check")}${s} correct@@LT@@span><span class="chip bad">${ic("x")}${n-s} incorrect@@LT@@span>${ups.length?`<span class="chip lvl">${ic("up")}${ups.length} leveled up@@LT@@span>`:""}@@LT@@div>
 
     <div class="mastery">
-      <div class="mhead"><span>Mastery@@LT@@span><span>${mastered} / ${total} mastered@@LT@@span>@@LT@@div>
-      <div class="mbar">${[4,3,2,1,0].map(l=>counts[l]?`<div class="seg" data-w="${counts[l]/total*100}" style="background:${l?TCOL[l]:'var(--surface2)'}">@@LT@@div>`:"").join("")}@@LT@@div>
-      <div class="mlegend">${[1,2,3,4].map(l=>`<span><i style="background:${TCOL[l]}">@@LT@@i>${TIERS[l]} <b>${counts[l]}@@LT@@b>@@LT@@span>`).join("")}<span><i style="background:var(--surface2)">@@LT@@i>Not started <b>${counts[0]}@@LT@@b>@@LT@@span>@@LT@@div>
+      <div class="mhead"><span>Mastery@@LT@@span><span>${counts[5]?`${counts[5]} ready · `:""}${mastered} / ${total} mastered@@LT@@span>@@LT@@div>
+      <div class="mbar">${[5,4,3,2,1,0].map(l=>counts[l]?`<div class="seg" data-w="${counts[l]/total*100}" style="background:${l?TCOL[l]:'var(--surface2)'}">@@LT@@div>`:"").join("")}@@LT@@div>
+      <div class="mlegend">${[1,2,3,4,5].map(l=>`<span><i style="background:${TCOL[l]}">@@LT@@i>${TIERS[l]} <b>${counts[l]}@@LT@@b>@@LT@@span>`).join("")}<span><i style="background:var(--surface2)">@@LT@@i>Not started <b>${counts[0]}@@LT@@b>@@LT@@span>@@LT@@div>
     @@LT@@div>
 
-    <div class="btns"><button class="btn primary" id="retake">Try again@@LT@@button><button class="btn ghost" id="missed">Retry missed (${n-s})@@LT@@button>@@LT@@div>
+    <div class="btns"><button class="btn primary" id="retake">${allM?"Start Ready round":"Try again"}@@LT@@button><button class="btn ghost" id="missed">Retry missed (${n-s})@@LT@@button>@@LT@@div>
 
     <div class="review">${order.map((i,k)=>{const q=QUIZ[i], ok=answers[i]===q.a, up=ups.includes(i);
       return `<div class="rv ${ok?'rok':'rno'}" style="animation-delay:${300+k*40}ms">
@@ -837,7 +844,7 @@ function results(){
   const m=document.getElementById("missed");
   if(s===n) m.disabled=true;
   m.onclick=()=>{const miss=order.filter(i=>answers[i]!==QUIZ[i].a); if(!miss.length)return;
-    miss.forEach(i=>{answers[i]=null;delete clickPos[i];opts[i]=shuffle(opts[i])}); order=miss; idx=0; navTimer=null; target=null;
+    miss.forEach(i=>{answers[i]=null;delete clickPos[i];opts[i]=shuffle(opts[i])}); order=readyMode?shuffle(miss):miss; idx=0; navTimer=null; target=null;
     shell(); render("r");};
   document.getElementById("reset").onclick=e=>{
     if(e.target.dataset.sure){mastery={};saveM();start();return}
@@ -1146,8 +1153,8 @@ const QUIZ = [
 ];
 </script>
 <script>
-const TIERS=["Not started","Decent","Good","Proficient","Mastered"];
-const TCOL=["#80868b","#f28b82","#fdd663","#8ab4f8","#81c995"];
+const TIERS=["Not started","Decent","Good","Proficient","Mastered","Ready"];
+const TCOL=["#80868b","#f28b82","#fdd663","#8ab4f8","#81c995","#c58af9"];
 const ICON={
   sci:'<svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6.2L5 18.3A2 2 0 0 0 6.8 21h10.4a2 2 0 0 0 1.8-2.7L14 9.2V3"/><path d="M7.5 15h9"/></svg>',
   soc:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c-2.5 2.6-3.7 5.6-3.7 9s1.2 6.4 3.7 9c2.5-2.6 3.7-5.600 3.7-9S14.5 5.6 12 3z"/></svg>'
@@ -1182,10 +1189,10 @@ const SUBJECTS=[
 const $=s=>document.querySelector(s), app=$("#app");
 function stat(q){
   let m={};try{m=JSON.parse(localStorage.getItem(q.key)||"{}")}catch(e){}
-  const c=[0,0,0,0,0];let sum=0;
-  Object.values(m).forEach(v=>{v=Math.max(0,Math.min(4,+v||0));c[v]++;sum+=v});
-  const seen=c[1]+c[2]+c[3]+c[4]; c[0]=Math.max(0,q.n-seen);
-  return {c,pct:Math.round(sum/(4*q.n)*100),started:seen>0};
+  const c=[0,0,0,0,0,0];let sum=0;
+  Object.values(m).forEach(v=>{v=Math.max(0,Math.min(5,+v||0));c[v]++;sum+=v});
+  const seen=c[1]+c[2]+c[3]+c[4]+c[5]; c[0]=Math.max(0,q.n-seen);
+  return {c,pct:Math.round(sum/(5*q.n)*100),started:seen>0};
 }
 function pctColor(p){return `hsl(${Math.round(p*1.2)} 62% 56%)`}
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -1209,10 +1216,10 @@ function subject(s){
 }
 function detail(s,q,cat){
   const st=stat(q), c=st.c;
-  const tiers=[4,3,2,1,0].map(t=>`<div class="tier"><span>${TIERS[t]}</span><div class="bar"><i data-w="${q.n?c[t]/q.n*100:0}" style="background:${TCOL[t]}"></i></div><em>${c[t]}</em></div>`).join("");
+  const tiers=[5,4,3,2,1,0].map(t=>`<div class="tier"><span>${TIERS[t]}</span><div class="bar"><i data-w="${q.n?c[t]/q.n*100:0}" style="background:${TCOL[t]}"></i></div><em>${c[t]}</em></div>`).join("");
   setView(`<div class="detail" style="--c:${s.color}"><span class="crumb">${s.name} · ${cat.name}</span><h2>${esc(q.title)}</h2><p class="desc">${esc(q.desc)}</p>
    <div class="chips">${q.topics.map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div>
-   <div class="stats"><div class="stat"><b>${q.n}</b><span>Questions</span></div><div class="stat"><b>${c[4]}</b><span>Mastered</span></div><div class="stat"><b style="color:${pctColor(st.pct)}">${st.pct}%</b><span>Progress</span></div><div class="stat"><b>4</b><span>Mastery tiers</span></div></div>
+   <div class="stats"><div class="stat"><b>${q.n}</b><span>Questions</span></div><div class="stat"><b>${c[4]+c[5]}</b><span>Mastered</span></div><div class="stat"><b style="color:${pctColor(st.pct)}">${st.pct}%</b><span>Progress</span></div><div class="stat"><b>5</b><span>Mastery tiers</span></div></div>
    <div class="tiers">${tiers}</div>
    <div class="actions"><button class="btn primary" data-start><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>${st.started?"Continue quiz":"Start quiz"}</button>${st.started?`<button class="btn ghost" data-reset>Reset progress</button>`:""}</div></div>`,q.title,`#/${s.id}`);
   cur={s,q};
