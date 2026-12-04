@@ -203,6 +203,19 @@
   .cfb .ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
   .cfwait{color:var(--muted);font-size:15px}
   @media(max-width:720px){.qbody.clickmode .mapbox{width:min(100%,calc(46dvh * var(--ar,1)))}}
+
+  .qbody.clickfull{max-width:none;display:block;position:relative;overflow:hidden;border-radius:18px;padding:0;margin:0}
+  .mapbox.mapfull{position:absolute;inset:0;width:auto;height:auto;aspect-ratio:auto;border-radius:18px;box-shadow:0 0 0 1px var(--border)}
+  .mq{position:absolute;left:12px;top:12px;right:62px;z-index:3;pointer-events:none;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+  .mq .q{margin:0;display:inline-block;max-width:100%;background:rgba(255,255,255,.92);color:#202124;padding:10px 16px;border-radius:14px;font-size:clamp(17px,2.2vw,24px);box-shadow:0 2px 10px rgba(0,0,0,.22);pointer-events:none}
+  .mq .hintbtn{pointer-events:auto;background:rgba(255,255,255,.92);color:#202124;border:0;border-radius:99px;padding:6px 14px;font:500 14px "Google Sans",sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+  .mq .hinttxt{pointer-events:none;background:rgba(32,33,36,.88);color:#fff;border-radius:12px;padding:8px 14px;font-size:14.5px;line-height:1.4;max-width:min(420px,100%)}
+  .cfbov{position:absolute;left:12px;right:12px;bottom:12px;z-index:3;display:flex;justify-content:center;pointer-events:none}
+  .cfbov .cfb,.cfbov .cfwait{pointer-events:auto;max-width:620px;margin:0;background:var(--surface);box-shadow:0 4px 18px rgba(0,0,0,.3)}
+  .cfbov .cfwait{background:rgba(32,33,36,.78);color:#fff;border-radius:99px;padding:6px 14px;font-size:13px;pointer-events:none}
+  .cfbov .cfb{font-size:15px;padding:12px 14px}
+  .cfbov .cfb.good{background:color-mix(in srgb,#34a853 22%,var(--surface))}
+  .cfbov .cfb.bad{background:color-mix(in srgb,#ea4335 20%,var(--surface))}
   .pin{position:absolute;transform:translate(-50%,-50%);width:clamp(26px,3.2vw,38px);height:clamp(26px,3.2vw,38px);border-radius:50%;background:#1a73e8;color:#fff;font:700 clamp(13px,1.5vw,18px) "Google Sans",sans-serif;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:background .4s var(--ease)}
   .pin.hl{background:#d93025;animation:pulse 1.2s ease-in-out infinite}
   @keyframes pulse{50%{transform:translate(-50%,-50%) scale(1.18)}}
@@ -581,12 +594,14 @@ function whereIs(x,y,el){
   for(const z of ZORDER) if(inPoly(ZONES[z],x,y)) return z;
   return "open water";
 }
-function clickMapHTML(G){
+function clickMapHTML(Q,chosen){
   const [x,y,w]=VIEW0,h=w/VAR;
-  let s=`<rect id="sea" x="-200" y="-200" width="1800" height="1500" fill="#b9d6ee"/><g id="zl">@@LT@@g>`;
+  let s=`<rect id="sea" x="-300" y="-400" width="2200" height="2000" fill="#b9d6ee"/><g id="zl">@@LT@@g>`;
   for(const n in GEO.paths) s+=`<path data-n="${n}" d="${GEO.paths[n]}" fill="#f3efe4" stroke="#8c97a3" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
   s+=`<g id="rv">@@LT@@g>`;
-  return `<div class="mapbox geo" style="aspect-ratio:${VAR};--ar:${VAR}"><svg viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Clickable map of Russia, China and the former Soviet republics">${s}@@LT@@svg>
+  return `<div class="mapbox mapfull geo"><svg viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Clickable map of Russia, China and the former Soviet republics">${s}@@LT@@svg>
+  <div class="mq"><p class="q">${Q.q}@@LT@@p>${chosen===null?`<button type="button" class="hintbtn" id="hb">Hint@@LT@@button><div class="hinttxt" id="hint" hidden>${Q.hint}@@LT@@div>`:""}@@LT@@div>
+  <div class="cfbov" id="cfb">${clickFB(Q,chosen)}@@LT@@div>
   <div class="zoomctl"><button type="button" data-z="in" aria-label="Zoom in">+@@LT@@button><button type="button" data-z="out" aria-label="Zoom out">&minus;@@LT@@button><button type="button" data-z="reset" aria-label="Reset view">&#8634;@@LT@@button>@@LT@@div>@@LT@@div>`;
 }
 function setupClick(Q,qi){
@@ -642,7 +657,7 @@ function revealClick(Q,pos,resetView){
   if(resetView) resetView();
 }
 function clickFB(Q,chosen){
-  if(chosen===null) return `<div class="cfwait">Tap or click the map to answer. Drag to move it and use + / − to zoom.@@LT@@div>`;
+  if(chosen===null) return `<div class="cfwait">Click the place on the map@@LT@@div>`;
   const ok=chosen===Q.a;
   return ok?`<div class="cfb good"><b>${ic("check")}Right answer@@LT@@b>${Q.ex}@@LT@@div>`
            :`<div class="cfb bad"><b>${ic("x")}Not quite@@LT@@b>You clicked ${chosen==="open water"?"open water":chosen}. ${Q.a} is shown in green. ${Q.ex}@@LT@@div>`;
@@ -655,14 +670,13 @@ function clickChoose(Q,qi,x,y,el,resetView){
   clickPos[qi]={x,y,bad:!j.ok};
   revealClick(Q,clickPos[qi],j.ok?null:resetView);
   const fb=document.getElementById("cfb"); if(fb) fb.innerHTML=clickFB(Q,answers[qi]);
-  const ha=document.querySelector("#stage .hintarea");
-  if(ha){ ha.classList.add("gone"); ha.querySelector(".grow").classList.remove("open"); }
+  document.querySelectorAll("#stage .mq .hintbtn,#stage .mq .hinttxt").forEach(e=>e.remove());
   updateTop();
   if(j.ok){ const at=idx; setTimeout(()=>{ if(idx===at&&target===null&&navTimer===null) go(idx>=order.length-1?"end":1); },1100); }
 }
 
 function picHTML(Q){
-  if(Q.geo&&Q.geo.click) return clickMapHTML(Q.geo);
+  
   if(Q.geo) return geoHTML(Q.geo);
   const I=IMGS[Q.img], ar=I.w/I.h;
   return `<div class="mapbox" style="aspect-ratio:${I.w}/${I.h};--ar:${ar}"><img src="${I.u}" alt="${ALTS[Q.img].replace(/"/g,'&quot;')}">@@LT@@div>`;
@@ -683,6 +697,15 @@ function whyHTML(o,Q,chosen){
 
 function render(dir){
   const qi = order[idx], Q = QUIZ[qi], chosen = answers[qi], done = chosen!==null, isClick = !!(Q.geo&&Q.geo.click);
+  if(isClick){
+    document.getElementById("stage").innerHTML = `<div class="qbody clickfull in-${dir}">${clickMapHTML(Q,chosen)}@@LT@@div>`;
+    const qb=document.querySelector("#stage .qbody");
+    qb.addEventListener("animationend",e=>{if(e.target===qb) qb.classList.add("static")});
+    setupClick(Q,qi); if(done) revealClick(Q,clickPos[qi]&&{...clickPos[qi]},null);
+    const hb=document.getElementById("hb");
+    if(hb) hb.onclick=()=>{const t=document.getElementById("hint");t.hidden=!t.hidden};
+    updateTop(); return;
+  }
   document.getElementById("stage").innerHTML = `
     <div class="qbody${Q.img?' withmap':''}${isClick?' clickmode':''} in-${dir}">
     ${Q.img?`<div class="mapcol">${picHTML(Q)}@@LT@@div><div class="side">`:""}
