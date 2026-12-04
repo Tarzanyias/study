@@ -222,6 +222,7 @@
   body.mapfs header,body.mapfs .topline,body.mapfs .nav{display:none}
   body.mapfs{padding:0}
   body.mapfs .card{padding:0;border-radius:0;background:transparent}
+  .mrow{display:flex;gap:8px;flex-wrap:wrap}
   .fsbtn{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25);padding:0;display:grid;place-items:center}
   .fsbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
   .mq .cnt{background:rgba(32,33,36,.8);color:#fff;border-radius:99px;padding:3px 11px;font-size:13px}
@@ -610,7 +611,7 @@ function clickMapHTML(Q,chosen){
   for(const n in GEO.paths) s+=`<path data-n="${n}" d="${GEO.paths[n]}" fill="#f3efe4" stroke="#8c97a3" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
   s+=`<g id="rv">@@LT@@g>`;
   return `<div class="mapbox mapfull geo"><svg viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Clickable map of Russia, China and the former Soviet republics">${s}@@LT@@svg>
-  <div class="mq">${mapFS?`<span class="cnt">${idx+1} / ${order.length}@@LT@@span>`:""}<p class="q">${Q.q}@@LT@@p>${chosen===null?`<button type="button" class="hintbtn" id="hb">Hint@@LT@@button><div class="hinttxt" id="hint" hidden>${Q.hint}@@LT@@div>`:""}@@LT@@div>
+  <div class="mq">${mapFS?`<span class="cnt">${idx+1} / ${order.length}@@LT@@span>`:""}<p class="q">${Q.q}@@LT@@p><div class="mrow"><button type="button" class="hintbtn fsl" data-z="fs">${mapFS?"Exit full screen":"Full screen"}@@LT@@button>${chosen===null?`<button type="button" class="hintbtn" id="hb">Hint@@LT@@button>`:""}@@LT@@div>${chosen===null?`<div class="hinttxt" id="hint" hidden>${Q.hint}@@LT@@div>`:""}
   <div class="cfbov" id="cfb">${clickFB(Q,chosen)}@@LT@@div>
   <div class="zoomctl"><button type="button" data-z="in" aria-label="Zoom in">+@@LT@@button><button type="button" data-z="out" aria-label="Zoom out">&minus;@@LT@@button><button type="button" data-z="reset" aria-label="Reset view">&#8634;@@LT@@button><button type="button" class="fsbtn" data-z="fs" aria-label="Full screen" title="Full screen">${ic(mapFS?"fsx":"fs")}@@LT@@button>@@LT@@div>@@LT@@div>`;
 }
@@ -619,6 +620,7 @@ function toggleFS(){
   const qb=document.querySelector("#stage .qbody");
   if(qb) qb.classList.toggle("fs",mapFS);
   const b=document.querySelector(".fsbtn"); if(b) b.innerHTML=ic(mapFS?"fsx":"fs");
+  const l=document.querySelector(".fsl"); if(l) l.textContent=mapFS?"Exit full screen":"Full screen";
   const cnt=document.querySelector(".mq .cnt");
   const mq=document.querySelector(".mq");
   if(mq&&mapFS&&!cnt){const c=document.createElement("span");c.className="cnt";c.textContent=`${idx+1} / ${order.length}`;mq.insertBefore(c,mq.firstChild)}
@@ -634,7 +636,7 @@ function setupClick(Q,qi){
   const zoomAt=(f,cx,cy)=>{const nw=Math.max(110,Math.min(920,v[2]*f)),k=nw/v[2];
     v=[cx-(cx-v[0])*k,cy-(cy-v[1])*k,nw,nw/VAR];clampV();apply()};
   const pt=(cx,cy)=>{const p=svg.createSVGPoint();p.x=cx;p.y=cy;const m=svg.getScreenCTM();return m?p.matrixTransform(m.inverse()):{x:0,y:0}};
-  box.querySelectorAll(".zoomctl button").forEach(b=>{
+  box.querySelectorAll(".zoomctl button,.fsl").forEach(b=>{
     b.addEventListener("pointerdown",e=>e.stopPropagation());
     b.onclick=e=>{e.stopPropagation();const t=b.dataset.z,cx=v[0]+v[2]/2,cy=v[1]+v[3]/2;
       if(t==="fs"){ toggleFS(); return }
